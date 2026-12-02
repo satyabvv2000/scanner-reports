@@ -47,6 +47,8 @@ header .meta{margin-left:auto;font-size:11px;opacity:.8;text-align:right;line-he
 .btn-clear:hover{background:#e2e6f0}
 .btn-export{background:var(--green);color:#fff}
 .btn-export:hover{background:#15612f}
+.btn-copy{background:var(--navy);color:#fff}
+.btn-copy:hover{background:#1c2a5a}
 .controls label{font-size:11px;color:#607090;font-weight:600}
 
 /* FILTER CHIPS */
@@ -137,7 +139,7 @@ footer{
   </div>
   <div class="meta">
     501 Tickers &middot; 2 Date(s) &middot; 646 Records<br>
-    Generated 01 Dec 2026, 22:00
+    Generated 02 Dec 2026, 17:15
   </div>
 </header>
 
@@ -152,6 +154,7 @@ footer{
 
   <button class="btn-clear" onclick="clearFilters()">&#10005; Clear</button>
   <button class="btn-export" onclick="exportCSV()">&#x1F4E5; Export CSV</button>
+  <button class="btn-copy" id="copyBtn" onclick="copyTickers()" title="Copy filtered tickers as comma-separated list">&#128203; Copy Tickers</button>
   <span id="rowCount" style="font-size:11px;color:#8080a8;margin-left:4px"></span>
 </div>
 
@@ -169,7 +172,7 @@ footer{
 <div class="pagination" id="pagination"></div>
 
 <footer>
-  Screener Report &mdash; auto-generated from screener-rsi_results_US.csv &middot; 01 Dec 2026, 22:00
+  Screener Report &mdash; auto-generated from screener-rsi_results_US.csv &middot; 02 Dec 2026, 17:15
 </footer>
 
 <script>
@@ -375,6 +378,45 @@ function clearFilters() {
   sortCol = null; sortAsc = true;
   currentPage = 1;
   applyFilters();
+}
+
+/* ---- COPY TICKERS ---- */
+function copyTickers() {
+  const seen = new Set();
+  filteredData.forEach(row => {
+    const t = (row['Ticker'] || '').trim();
+    if (t) seen.add(t);
+  });
+  const text = Array.from(seen).join(',');
+  const btn = document.getElementById('copyBtn');
+  const original = '&#128203; Copy Tickers';
+  const flash = msg => {
+    btn.innerHTML = msg;
+    setTimeout(() => btn.innerHTML = original, 1800);
+  };
+  if (!text) { flash('Nothing to copy'); return; }
+
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (ok) flash('&#10003; Copied ' + seen.size);
+    else window.prompt('Press Ctrl+C to copy:', text);
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text)
+      .then(() => flash('&#10003; Copied ' + seen.size))
+      .catch(fallback);
+  } else {
+    fallback();
+  }
 }
 
 /* ---- EXPORT ---- */
